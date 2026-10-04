@@ -1,0 +1,35 @@
+name: Codex Code Review
+description: Run Codex on the authenticated macOS runner for PR reviews
+
+inputs:
+  github_token:
+    description: GitHub token for repository context and publishing the result
+    required: true
+  system_prompt:
+    description: Additional project instructions
+    required: false
+    default: ''
+  model:
+    description: Optional Codex model override
+    required: false
+    default: ''
+
+runs:
+  using: composite
+  steps:
+    - name: Check runner tools and Codex login
+      shell: bash
+      run: |
+        export PATH="$HOME/.local/bin:/opt/homebrew/bin:$PATH"
+        command -v gh
+        codex --version
+        codex login status
+    - name: Run Codex review
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github_token }}
+        CODEX_SYSTEM_PROMPT: ${{ inputs.system_prompt }}
+        CODEX_MODEL: ${{ inputs.model }}
+      run: |
+        export PATH="$HOME/.local/bin:/opt/homebrew/bin:$PATH"
+        python3 "$GITHUB_ACTION_PATH/../../scripts/codex_workflow.py" review

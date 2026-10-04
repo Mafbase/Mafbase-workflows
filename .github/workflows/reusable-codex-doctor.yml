@@ -1,0 +1,69 @@
+name: Reusable Codex Workflow Doctor
+
+on:
+  workflow_call:
+    inputs:
+      workflow_name:
+        description: 'Name of the monitored workflow'
+        required: true
+        type: string
+      workflow_status:
+        description: 'Conclusion of the workflow run'
+        required: true
+        type: string
+      workflow_url:
+        description: 'URL of the workflow run'
+        required: true
+        type: string
+      run_id:
+        description: 'ID of the workflow run'
+        required: true
+        type: string
+      head_branch:
+        description: 'Branch of the workflow run'
+        required: false
+        type: string
+        default: ''
+      head_sha:
+        description: 'Commit SHA of the workflow run'
+        required: false
+        type: string
+        default: ''
+      pr_number:
+        description: 'PR number associated with the workflow run'
+        required: false
+        type: string
+        default: ''
+
+permissions:
+  actions: read
+  issues: write
+  contents: read
+
+jobs:
+  diagnose:
+    name: Diagnose Codex Workflow
+    runs-on: [self-hosted, macOS]
+    timeout-minutes: 10
+    steps:
+      - name: Checkout Mafbase-workflows
+        uses: actions/checkout@v4
+        with:
+          repository: Mafbase/Mafbase-workflows
+          path: _mafbase-workflows
+          persist-credentials: false
+
+      - name: Analyze workflow and report problems
+        working-directory: _mafbase-workflows
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          WORKFLOW_NAME: ${{ inputs.workflow_name }}
+          WORKFLOW_STATUS: ${{ inputs.workflow_status }}
+          WORKFLOW_URL: ${{ inputs.workflow_url }}
+          RUN_ID: ${{ inputs.run_id }}
+          PR_NUMBER: ${{ inputs.pr_number }}
+          HEAD_BRANCH: ${{ inputs.head_branch }}
+          HEAD_SHA: ${{ inputs.head_sha }}
+        run: |
+          export PATH="$HOME/.local/bin:/opt/homebrew/bin:$PATH"
+          python3 .github/scripts/codex_doctor.py
