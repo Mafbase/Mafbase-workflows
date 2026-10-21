@@ -5,9 +5,6 @@ inputs:
     description: 'Additional system prompt prepended to review command'
     required: false
     default: ''
-  claude_code_oauth_token:
-    description: 'Claude Code OAuth token'
-    required: true
 runs:
   using: 'composite'
   steps:
@@ -16,13 +13,25 @@ runs:
       run: |
         command -v gh >/dev/null 2>&1 || brew install gh
         gh --version
+    - name: Load Claude token from runner
+      id: claude-token
+      shell: bash
+      run: |
+        token_file="$HOME/.config/mafbase-ci/claude_code_oauth_token"
+        if [[ ! -s "$token_file" ]]; then
+          echo "::error::Claude token not found on runner: $token_file"
+          exit 1
+        fi
+        token="$(tr -d '[:space:]' < "$token_file")"
+        echo "::add-mask::$token"
+        echo "token=$token" >> "$GITHUB_OUTPUT"
     - name: Run Claude Code Review
       uses: anthropics/claude-code-action@v1
       # С 2.1.258 сабагенты по умолчанию фоновые: headless-ран завершается, не дождавшись их, и ревью не публикуется.
       env:
         CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: '1'
       with:
-        claude_code_oauth_token: ${{ inputs.claude_code_oauth_token }}
+        claude_code_oauth_token: ${{ steps.claude-token.outputs.token }}
         path_to_claude_code_executable: claude
         show_full_output: true
         allowed_bots: '*'
