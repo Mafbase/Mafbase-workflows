@@ -37,4 +37,4 @@ runs:
         additional_permissions: |
           actions: read
         claude_args: >-
-          ${{ inputs.system_prompt != '' && format('--append-system-prompt "{0}" --dangerously-skip-permissions', inputs.system_prompt) || '--dangerously-skip-permissions' }}
+          ${{ inputs.system_prompt != '' && format('--append-system-prompt "{0}" --dangerously-skip-permissions', inputs.system_prompt) || '--dangerously-skip-permissions' }} --effort xhigh
